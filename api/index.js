@@ -102,18 +102,19 @@ const storage = new CloudinaryStorage({
     cloudinary,
     params: {
         folder: 'aura-emporium/products',
-        resource_type: 'image',
-        allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+        resource_type: 'auto',
+        allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm'],
         public_id: (req, file) => `wig-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`
     }
 });
 
 const upload = multer({
     storage,
-    limits: { fileSize: 5 * 1024 * 1024 },
+    limits: { fileSize: 50 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
-        const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-        cb(null, allowed.includes(file.mimetype));
+        const allowedImages = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+        const allowedVideos = ['video/mp4', 'video/quicktime', 'video/webm'];
+        cb(null, allowedImages.includes(file.mimetype) || allowedVideos.includes(file.mimetype));
     }
 });
 
@@ -691,9 +692,16 @@ app.delete('/api/admin/products/:id', async (req, res) => {
             .map(cloudinaryPublicIdFromUrl)
             .filter(Boolean);
 
-        await Promise.all(imagePublicIds.map(publicId =>
-            cloudinary.uploader.destroy(publicId, { resource_type: 'image', invalidate: true })
-        ));
+        await Promise.all(imagePublicIds.map(async (publicId) => {
+            const resourceType = /\.(mp4|mov|webm)$/i.test(publicId) ? 'video' : 'image';
+            try {
+                await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, invalidate: true });
+            } catch (e) {
+                // Retry with the other resource type in case detection was wrong
+                const fallbackType = resourceType === 'image' ? 'video' : 'image';
+                await cloudinary.uploader.destroy(publicId, { resource_type: fallbackType, invalidate: true });
+            }
+        }));
 
         await product.deleteOne();
         res.json({ success: true });
