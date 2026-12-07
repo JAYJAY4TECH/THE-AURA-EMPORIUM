@@ -9,7 +9,9 @@ const productSchema = new mongoose.Schema({
     category: { 
         type: String, 
         required: true,
+        default: 'Uncategorized',
         enum: [
+            'Uncategorized',
             'Raw Donor Hairs',
             'Body Wave',
             'Loose Wave',

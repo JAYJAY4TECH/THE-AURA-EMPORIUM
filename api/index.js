@@ -131,7 +131,7 @@ const productSchema = new mongoose.Schema({
     length: { type: String, default: '' },
     weight: { type: String, default: '' },
     laceType: { type: String, default: '' },
-    category: { type: String, default: 'Luxury Wig' },
+    category: { type: String, default: 'Uncategorized' },
     images: { type: [String], default: [] },
     stock: { type: Number, default: 10 },
     active: { type: Boolean, default: true }
@@ -652,7 +652,7 @@ app.post('/api/admin/products', (req, res, next) => {
             length: length || '',
             weight: weight || '',
             laceType: laceType || '',
-            category: category || 'Body Wave',
+            category: category || 'Uncategorized',
             images: uploadedImages,
             active: true
         });
@@ -669,7 +669,7 @@ app.post('/api/admin/products', (req, res, next) => {
 
 app.get('/api/admin/products', async (req, res) => {
     try {
-        const products = await Product.find().sort({ createdAt: -1 });
+        const products = await Product.find().sort({ createdAt: -1, _id: -1 });
         res.json(products);
     } catch (error) {
         res.status(500).json({ error: error.message });
