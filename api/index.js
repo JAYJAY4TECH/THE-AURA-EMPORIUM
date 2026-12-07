@@ -102,8 +102,9 @@ const storage = new CloudinaryStorage({
     cloudinary,
     params: {
         folder: 'aura-emporium/products',
-        resource_type: 'auto',
+        resource_type: (req, file) => file.mimetype.startsWith('video/') ? 'video' : 'image',
         allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm'],
+        chunk_size: 6000000,
         public_id: (req, file) => `wig-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`
     }
 });
@@ -114,7 +115,11 @@ const upload = multer({
     fileFilter: (req, file, cb) => {
         const allowedImages = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
         const allowedVideos = ['video/mp4', 'video/quicktime', 'video/webm'];
-        cb(null, allowedImages.includes(file.mimetype) || allowedVideos.includes(file.mimetype));
+        if (allowedImages.includes(file.mimetype) || allowedVideos.includes(file.mimetype)) {
+            cb(null, true);
+        } else {
+            cb(new Error(`Unsupported file type: ${file.mimetype}. Allowed: images (jpg, png, webp) and videos (mp4, mov, webm).`), false);
+        }
     }
 });
 
@@ -626,14 +631,19 @@ app.get('/api/products', async (req, res) => {
     }
 });
 
-app.post('/api/admin/products', upload.array('images', 5), async (req, res) => {
+app.post('/api/admin/products', (req, res, next) => {
+    upload.array('images', 5)(req, res, (err) => {
+        if (err) {
+            console.error(' Upload error:', err.message);
+            return res.status(400).json({ success: false, error: err.message });
+        }
+        next();
+    });
+}, async (req, res) => {
     try {
         const { name, price, length, weight, laceType, category } = req.body;
         const uploadedImages = Array.isArray(req.files)
-            ? req.files.map(file => ({
-                url: file.path,
-                resource_type: file.mimetype.startsWith('video/') ? 'video' : 'image'
-            }))
+            ? req.files.map(file => file.path)
             : [];
 
         const product = new Product({
@@ -692,12 +702,14 @@ app.delete('/api/admin/products/:id', async (req, res) => {
         const product = await Product.findById(req.params.id);
         if (!product) return res.status(404).json({ success: false, error: 'Product not found' });
 
-        const imagePublicIds = product.images
-            .map(cloudinaryPublicIdFromUrl)
-            .filter(Boolean);
+        const cloudinaryAssets = product.images
+            .map(item => {
+                const url = typeof item === 'string' ? item : item.url;
+                return { publicId: cloudinaryPublicIdFromUrl(url), resourceType: typeof url === 'string' && url.includes('/video/upload/') ? 'video' : 'image' };
+            })
+            .filter(asset => asset.publicId);
 
-        await Promise.all(imagePublicIds.map(async (publicId) => {
-            const resourceType = /\.(mp4|mov|webm)$/i.test(publicId) ? 'video' : 'image';
+        await Promise.all(cloudinaryAssets.map(async ({ publicId, resourceType }) => {
             try {
                 await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, invalidate: true });
             } catch (e) {
