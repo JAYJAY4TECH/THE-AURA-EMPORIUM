@@ -630,7 +630,10 @@ app.post('/api/admin/products', upload.array('images', 5), async (req, res) => {
     try {
         const { name, price, length, weight, laceType, category } = req.body;
         const uploadedImages = Array.isArray(req.files)
-            ? req.files.map(file => file.path)
+            ? req.files.map(file => ({
+                url: file.path,
+                resource_type: file.mimetype.startsWith('video/') ? 'video' : 'image'
+            }))
             : [];
 
         const product = new Product({
@@ -665,10 +668,11 @@ app.get('/api/admin/products', async (req, res) => {
 
 function cloudinaryPublicIdFromUrl(imageUrl) {
     try {
+        if (!imageUrl || typeof imageUrl !== 'string') return null;
         const url = new URL(imageUrl);
         if (!url.hostname.endsWith('.cloudinary.com')) return null;
 
-        const uploadPath = url.pathname.split('/image/upload/')[1];
+        const uploadPath = url.pathname.split('/image/upload/')[1] || url.pathname.split('/video/upload/')[1] || url.pathname.split('/auto/upload/')[1];
         if (!uploadPath) return null;
 
         const pathParts = uploadPath.split('/');

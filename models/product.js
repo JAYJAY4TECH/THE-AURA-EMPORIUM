@@ -21,7 +21,7 @@ const productSchema = new mongoose.Schema({
             'Fringe Wigs'
         ]
     },
-    images: { type: [String], default: [] },
+    images: [{ url: { type: String }, resource_type: { type: String, default: 'image' } }],
     stock: { type: Number, default: 10 },
     lengths: { type: [String], default: ['14', '16', '18', '20', '22', '24', '26'] },
     colors: { type: [String], default: ['Natural Black', 'Dark Brown', 'Honey Blonde', 'Burgundy', 'Platinum', 'Ombre'] },
