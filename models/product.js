@@ -7,6 +7,7 @@ const productSchema = new mongoose.Schema({
     price: { type: Number, required: true, min: 0 },
     oldPrice: { type: Number, default: null },
     images: [{ url: { type: String }, resource_type: { type: String, default: 'image' } }],
+    media: [{ url: { type: String, required: true }, resource_type: { type: String, enum: ['image', 'video'], required: true } }],
     stock: { type: Number, default: 10 },
     lengths: { type: [String], default: ['14', '16', '18', '20', '22', '24', '26'] },
     colors: { type: [String], default: ['Natural Black', 'Dark Brown', 'Honey Blonde', 'Burgundy', 'Platinum', 'Ombre'] },

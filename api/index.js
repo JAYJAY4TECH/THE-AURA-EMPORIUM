@@ -132,6 +132,7 @@ const productSchema = new mongoose.Schema({
     weight: { type: String, default: '' },
     laceType: { type: String, default: '' },
     images: { type: [String], default: [] },
+    media: { type: [{ url: { type: String, required: true }, resource_type: { type: String, enum: ['image', 'video'], required: true } }], default: [] },
     stock: { type: Number, default: 10 },
     active: { type: Boolean, default: true }
 }, { timestamps: true });
@@ -631,7 +632,7 @@ app.get('/api/products', async (req, res) => {
 });
 
 app.post('/api/admin/products', (req, res, next) => {
-    upload.array('images', 5)(req, res, (err) => {
+    upload.array('media', 5)(req, res, (err) => {
         if (err) {
             console.error(' Upload error:', err.message);
             return res.status(400).json({ success: false, error: err.message });
@@ -641,8 +642,11 @@ app.post('/api/admin/products', (req, res, next) => {
 }, async (req, res) => {
     try {
         const { name, price, length, weight, laceType } = req.body;
-        const uploadedImages = Array.isArray(req.files)
-            ? req.files.map(file => file.path)
+        const uploadedMedia = Array.isArray(req.files)
+            ? req.files.map(file => ({
+                url: file.path,
+                resource_type: file.mimetype.startsWith('video/') ? 'video' : 'image'
+            }))
             : [];
 
         const product = new Product({
@@ -651,7 +655,7 @@ app.post('/api/admin/products', (req, res, next) => {
             length: length || '',
             weight: weight || '',
             laceType: laceType || '',
-            images: uploadedImages,
+            media: uploadedMedia,
             active: true
         });
 
@@ -700,10 +704,11 @@ app.delete('/api/admin/products/:id', async (req, res) => {
         const product = await Product.findById(req.params.id);
         if (!product) return res.status(404).json({ success: false, error: 'Product not found' });
 
-        const cloudinaryAssets = product.images
+        const cloudinaryAssets = [...(product.media || []), ...(product.images || [])]
             .map(item => {
                 const url = typeof item === 'string' ? item : item.url;
-                return { publicId: cloudinaryPublicIdFromUrl(url), resourceType: typeof url === 'string' && url.includes('/video/upload/') ? 'video' : 'image' };
+                const resourceType = (item && item.resource_type) || (typeof url === 'string' && url.includes('/video/upload/') ? 'video' : 'image');
+                return { publicId: cloudinaryPublicIdFromUrl(url), resourceType };
             })
             .filter(asset => asset.publicId);
 
