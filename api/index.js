@@ -128,6 +128,7 @@ const productSchema = new mongoose.Schema({
     name: { type: String, required: true },
     slug: { type: String },
     price: { type: Number, required: true },
+    color: { type: String, default: '' },
     length: { type: String, default: '' },
     weight: { type: String, default: '' },
     laceType: { type: String, default: '' },
@@ -641,7 +642,7 @@ app.post('/api/admin/products', (req, res, next) => {
     });
 }, async (req, res) => {
     try {
-        const { name, price, length, weight, laceType } = req.body;
+        const { name, price, length, weight, laceType, color } = req.body;
         const uploadedMedia = Array.isArray(req.files)
             ? req.files.map(file => ({
                 url: file.path,
@@ -652,6 +653,7 @@ app.post('/api/admin/products', (req, res, next) => {
         const product = new Product({
             name,
             price: parseFloat(price),
+            color: (color || '').trim(),
             length: length || '',
             weight: weight || '',
             laceType: laceType || '',
@@ -675,6 +677,21 @@ app.get('/api/admin/products', async (req, res) => {
         res.json(products);
     } catch (error) {
         res.status(500).json({ error: error.message });
+    }
+});
+
+app.patch('/api/admin/products/:id', async (req, res) => {
+    try {
+        if (typeof req.body.color !== 'string') {
+            return res.status(400).json({ success: false, error: 'Color must be text.' });
+        }
+        const product = await Product.findById(req.params.id);
+        if (!product) return res.status(404).json({ success: false, error: 'Product not found' });
+        product.color = req.body.color.trim().slice(0, 80);
+        await product.save();
+        res.json({ success: true, product });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
     }
 });
 
