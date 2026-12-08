@@ -6,23 +6,6 @@ const productSchema = new mongoose.Schema({
     slug: { type: String, unique: true },
     price: { type: Number, required: true, min: 0 },
     oldPrice: { type: Number, default: null },
-    category: { 
-        type: String, 
-        required: true,
-        default: 'Uncategorized',
-        enum: [
-            'Uncategorized',
-            'Raw Donor Hairs',
-            'Body Wave',
-            'Loose Wave',
-            'Deep Wave',
-            'Bob Wig',
-            'Layered Wig',
-            'Bone Straight',
-            'Pixie Curls',
-            'Fringe Wigs'
-        ]
-    },
     images: [{ url: { type: String }, resource_type: { type: String, default: 'image' } }],
     stock: { type: Number, default: 10 },
     lengths: { type: [String], default: ['14', '16', '18', '20', '22', '24', '26'] },

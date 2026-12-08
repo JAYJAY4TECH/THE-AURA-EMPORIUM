@@ -131,7 +131,6 @@ const productSchema = new mongoose.Schema({
     length: { type: String, default: '' },
     weight: { type: String, default: '' },
     laceType: { type: String, default: '' },
-    category: { type: String, default: 'Uncategorized' },
     images: { type: [String], default: [] },
     stock: { type: Number, default: 10 },
     active: { type: Boolean, default: true }
@@ -641,7 +640,7 @@ app.post('/api/admin/products', (req, res, next) => {
     });
 }, async (req, res) => {
     try {
-        const { name, price, length, weight, laceType, category } = req.body;
+        const { name, price, length, weight, laceType } = req.body;
         const uploadedImages = Array.isArray(req.files)
             ? req.files.map(file => file.path)
             : [];
@@ -652,14 +651,13 @@ app.post('/api/admin/products', (req, res, next) => {
             length: length || '',
             weight: weight || '',
             laceType: laceType || '',
-            category: category || 'Uncategorized',
             images: uploadedImages,
             active: true
         });
 
         await product.save();
         console.log('Product being saved:', product);
-        console.log(' Product added:', product.name, '| Price:', product.price, '| Category:', product.category);
+        console.log(' Product added:', product.name, '| Price:', product.price);
         res.json({ success: true, product });
     } catch (error) {
         console.error(' Error adding product:', error.message);

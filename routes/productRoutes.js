@@ -10,8 +10,7 @@ router.get('/', async (req, res) => {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { category: { $regex: search, $options: 'i' } }
+        { name: { $regex: search, $options: 'i' } }
       ];
     }
 
