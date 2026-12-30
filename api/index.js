@@ -574,7 +574,7 @@ app.post('/api/paystack/verify', async (req, res) => {
                             <p style="color: #888; font-size: 14px;">??? Find Your Aura. Define Your Presence.</p>
                         </div>
                         <div class="footer">
-                            <p>?? 2026 THE AURA EMPORIUM. All rights reserved.</p>
+                            <p>© 2027 THE AURA EMPORIUM. All rights reserved.</p>
                         </div>
                     </div>
                 </body>
